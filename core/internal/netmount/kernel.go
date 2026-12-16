@@ -30,9 +30,10 @@ var networkFstypes = []string{
 var slowFstypes = []string{"autofs", gvfsFuseFstype}
 
 var systemFstypes = []string{
-	"autofs", "cgroup", "cgroup2", "configfs", "debugfs", "devpts", "devtmpfs", "ecryptfs",
-	gvfsFuseFstype, "fuse.portal", "fusectl", "hugetlbfs", "mqueue", "nfsd", "overlay", "proc",
-	"pstore", "rpc_pipefs", "securityfs", "selinuxfs", "sysfs", "tmpfs",
+	"autofs", "cgroup", "cgroup2", "configfs", "debugfs", "devfs", "devpts", "devtmpfs", "ecryptfs",
+	"fdescfs", gvfsFuseFstype, "fuse.portal", "fusectl", "hugetlbfs", "linprocfs", "linsysfs",
+	"mqueue", "nfsd", "overlay", "proc", "procfs", "pstore", "rpc_pipefs", "securityfs",
+	"selinuxfs", "sysfs", "tmpfs",
 }
 
 var systemPaths = []string{
@@ -72,9 +73,9 @@ func (v viewer) owns(path string) bool {
 	return !strings.Contains(rest, "/") || (v.name != "" && strings.HasPrefix(rest, v.name+"/"))
 }
 
-func MountedNetworkPaths(mountinfo string) []string {
+func MountedNetworkPaths(mounts []Entry) []string {
 	var out []string
-	for _, entry := range parseMountinfo(mountinfo) {
+	for _, entry := range mounts {
 		if networkFs(entry) || slices.Contains(slowFstypes, entry.Fstype) {
 			out = append(out, entry.Path)
 		}
@@ -82,9 +83,9 @@ func MountedNetworkPaths(mountinfo string) []string {
 	return out
 }
 
-func GvfsRoots(mountinfo string) []string {
+func GvfsRoots(mounts []Entry) []string {
 	var out []string
-	for _, entry := range parseMountinfo(mountinfo) {
+	for _, entry := range mounts {
 		if entry.Fstype == gvfsFuseFstype {
 			out = append(out, entry.Path)
 		}
@@ -92,8 +93,11 @@ func GvfsRoots(mountinfo string) []string {
 	return out
 }
 
-func kernelMounts(mounted []mountEntry, configured []fstabEntry, who viewer) []Mount {
-	active := map[string]mountEntry{}
+// HostMounts is the kernel's mount table: /proc/self/mountinfo on linux, getfsstat on freebsd.
+func HostMounts() []Entry { return hostMountTable() }
+
+func kernelMounts(mounted []Entry, configured []fstabEntry, who viewer) []Mount {
+	active := map[string]Entry{}
 	automounts := map[string]bool{}
 	for _, entry := range mounted {
 		if entry.Fstype == "autofs" {
@@ -110,10 +114,10 @@ func kernelMounts(mounted []mountEntry, configured []fstabEntry, who viewer) []M
 			continue
 		}
 		seen[entry.Path] = true
-		if !listed(entry.mountEntry, entry.Options, who) {
+		if !listed(entry.Entry, entry.Options, who) {
 			continue
 		}
-		mount := kernelMount(entry.mountEntry, entry.Options)
+		mount := kernelMount(entry.Entry, entry.Options)
 		mount.automount = automounts[entry.Path]
 		_, mount.Mounted = active[entry.Path]
 		out = append(out, mount)
@@ -131,7 +135,7 @@ func kernelMounts(mounted []mountEntry, configured []fstabEntry, who viewer) []M
 	return out
 }
 
-func listed(entry mountEntry, options []string, who viewer) bool {
+func listed(entry Entry, options []string, who viewer) bool {
 	_, shown := optionValue(options, "x-gvfs-show")
 	_, hidden := optionValue(options, "x-gvfs-hide")
 
@@ -148,7 +152,7 @@ func listed(entry mountEntry, options []string, who viewer) bool {
 	return who.owns(entry.Path)
 }
 
-func networkFs(entry mountEntry) bool {
+func networkFs(entry Entry) bool {
 	return slices.Contains(networkFstypes, entry.Fstype) || strings.HasPrefix(entry.Source, "//")
 }
 
@@ -165,7 +169,7 @@ func systemPath(path string) bool {
 	return strings.HasPrefix(path, "/dev/") || strings.HasPrefix(path, "/proc/") || strings.HasPrefix(path, "/sys/")
 }
 
-func kernelMount(entry mountEntry, options []string) Mount {
+func kernelMount(entry Entry, options []string) Mount {
 	mount := Mount{
 		ID:       kernelPrefix + entry.Path,
 		Name:     filepath.Base(entry.Path),
@@ -197,10 +201,9 @@ func unescapeURI(value string) string {
 	return decoded
 }
 
-func readHostTables() (string, string) {
-	mountinfo, _ := os.ReadFile(mountinfoPath)
+func readHostTables() ([]Entry, []fstabEntry) {
 	fstab, _ := os.ReadFile(fstabPath)
-	return string(mountinfo), string(fstab)
+	return hostMountTable(), parseFstab(string(fstab))
 }
 
 func mountKernel(mount Mount) error {

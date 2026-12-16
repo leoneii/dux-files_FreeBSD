@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duxlabs-dev/dux-files/core/internal/netmount"
 	"github.com/duxlabs-dev/dux-files/core/internal/testfs"
 
 	"github.com/duxlabs-dev/dux-files/core/internal/ipctest"
@@ -48,10 +49,11 @@ func TestHandleRejectsBadParams(t *testing.T) {
 }
 
 func TestTrashIsRefusedOnGvfsMounts(t *testing.T) {
-	mountTable(t, `22 1 259:2 / / rw - ext4 /dev/nvme0n1p2 rw
-98 22 0:55 / /mnt/nas rw - nfs nas:/export rw
-99 22 0:56 / /run/user/1000/gvfs rw,nosuid shared:61 - fuse.gvfsd-fuse gvfsd-fuse rw
-`)
+	mountTable(t,
+		netmount.Entry{Path: "/", Fstype: "ext4", Source: "/dev/nvme0n1p2"},
+		netmount.Entry{Path: "/mnt/nas", Fstype: "nfs", Source: "nas:/export"},
+		netmount.Entry{Path: "/run/user/1000/gvfs", Fstype: "fuse.gvfsd-fuse", Source: "gvfsd-fuse"},
+	)
 
 	require.Empty(t, firstWithoutTrash([]string{"/home/me/a.txt", "/mnt/nas/a.txt", "/run/user/1000/gvfs-like/a.txt"}))
 

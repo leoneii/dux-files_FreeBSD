@@ -50,12 +50,12 @@ func TestLocationMissingReportsWhatIsNoLongerAFolder(t *testing.T) {
 }
 
 func TestMissingFoldersSkipsNetworkMounts(t *testing.T) {
-	mountinfo := `22 1 259:2 / / rw,relatime shared:1 - ext4 /dev/nvme0n1p2 rw
-98 22 0:55 / /mnt/nas\040share rw,relatime shared:60 - nfs4 nas:/export rw
-99 22 0:56 / /run/user/1000/gvfs rw,nosuid shared:61 - fuse.gvfsd-fuse gvfsd-fuse rw
-100 22 0:57 / /home/me/remote rw - fuse.sshfs me@host: rw
-`
-	mounts := netmount.MountedNetworkPaths(mountinfo)
+	mounts := netmount.MountedNetworkPaths([]netmount.Entry{
+		{Path: "/", Fstype: "ext4", Source: "/dev/nvme0n1p2"},
+		{Path: "/mnt/nas share", Fstype: "nfs4", Source: "nas:/export"},
+		{Path: "/run/user/1000/gvfs", Fstype: "fuse.gvfsd-fuse", Source: "gvfsd-fuse"},
+		{Path: "/home/me/remote", Fstype: "fuse.sshfs", Source: "me@host:"},
+	})
 	assert.Equal(t, []string{"/mnt/nas share", "/run/user/1000/gvfs", "/home/me/remote"}, mounts)
 
 	dir := t.TempDir()

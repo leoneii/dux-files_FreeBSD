@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duxlabs-dev/dux-files/core/internal/netmount"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -104,11 +106,11 @@ func run(t *testing.T, m *Manager, bus *testBus, s spec) View {
 	return bus.wait(t, m.enqueue(s).id)
 }
 
-func mountTable(t *testing.T, table string) {
+func mountTable(t *testing.T, mounts ...netmount.Entry) {
 	t.Helper()
-	real := mountinfo
-	mountinfo = func() string { return table }
-	t.Cleanup(func() { mountinfo = real })
+	real := hostMounts
+	hostMounts = func() []netmount.Entry { return mounts }
+	t.Cleanup(func() { hostMounts = real })
 }
 
 func slowCopies(t *testing.T) {

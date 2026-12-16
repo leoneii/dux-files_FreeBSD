@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/duxlabs-dev/dux-files/core/internal/netmount"
 	"github.com/duxlabs-dev/dux-files/core/internal/testfs"
 
 	"github.com/stretchr/testify/require"
@@ -438,7 +439,7 @@ func TestStalledReadOnANetworkMountFailsTheJob(t *testing.T) {
 	stalled := stallReads(t)
 	share, err := filepath.EvalSymlinks(t.TempDir())
 	require.NoError(t, err)
-	mountTable(t, "98 22 0:55 / "+share+" rw - nfs nas:/export rw\n")
+	mountTable(t, netmount.Entry{Path: share, Fstype: "nfs", Source: "nas:/export"})
 
 	src := testfs.Write(t, filepath.Join(share, "big.bin"), "new")
 	dest := filepath.Join(t.TempDir(), "dest")
@@ -466,7 +467,7 @@ func TestOnlyNetworkMountsGetADeadline(t *testing.T) {
 	testfs.Write(t, filepath.Join(share, "a.txt"), "")
 	testfs.Write(t, filepath.Join(root, "local", "a.txt"), "")
 	require.NoError(t, os.Symlink(share, filepath.Join(root, "link")))
-	mountTable(t, "98 22 0:55 / "+share+" rw - cifs //nas/share rw\n")
+	mountTable(t, netmount.Entry{Path: share, Fstype: "cifs", Source: "//nas/share"})
 
 	local := filepath.Join(root, "local")
 	cases := map[string]struct {

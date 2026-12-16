@@ -2,7 +2,6 @@ package fileops
 
 import (
 	"errors"
-	"os"
 	"path/filepath"
 	"slices"
 	"time"
@@ -17,17 +16,14 @@ const codeStalled files.Code = "ETIMEDOUT"
 
 var stallTimeout = 2 * time.Minute
 
-var mountinfo = func() string {
-	table, _ := os.ReadFile("/proc/self/mountinfo")
-	return string(table)
-}
+var hostMounts = netmount.HostMounts
 
 func underAny(path string, mounts []string) bool {
 	return slices.ContainsFunc(mounts, func(mount string) bool { return pathutil.Within(path, mount) })
 }
 
 func (s spec) onNetwork() bool {
-	mounts := netmount.MountedNetworkPaths(mountinfo())
+	mounts := netmount.MountedNetworkPaths(hostMounts())
 	if len(mounts) == 0 {
 		return false
 	}

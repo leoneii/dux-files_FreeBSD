@@ -33,7 +33,7 @@ type Service struct {
 	stop      chan struct{}
 	stopped   sync.Once
 
-	readTables func() (mountinfo, fstab string)
+	readTables func() ([]Entry, []fstabEntry)
 	viewer     viewer
 	tableWatch *tableWatch
 
@@ -144,8 +144,8 @@ func (s *Service) refreshKernel() bool {
 	if s.readTables == nil {
 		return false
 	}
-	mountinfo, fstab := s.readTables()
-	next := kernelMounts(parseMountinfo(mountinfo), parseFstab(fstab), s.viewer)
+	mounts, fstab := s.readTables()
+	next := kernelMounts(mounts, fstab, s.viewer)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()

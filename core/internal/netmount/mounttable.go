@@ -5,24 +5,21 @@ import (
 	"strings"
 )
 
-const (
-	mountinfoPath = "/proc/self/mountinfo"
-	fstabPath     = "/etc/fstab"
-)
+const fstabPath = "/etc/fstab"
 
-type mountEntry struct {
+type Entry struct {
 	Path   string
 	Fstype string
 	Source string
 }
 
 type fstabEntry struct {
-	mountEntry
+	Entry
 	Options []string
 }
 
-func parseMountinfo(text string) []mountEntry {
-	var out []mountEntry
+func parseMountinfo(text string) []Entry {
+	var out []Entry
 	for line := range strings.SplitSeq(text, "\n") {
 		mount, filesystem, ok := strings.Cut(line, " - ")
 		fields := strings.Fields(mount)
@@ -30,7 +27,7 @@ func parseMountinfo(text string) []mountEntry {
 		if !ok || len(fields) < 5 || len(kind) < 2 {
 			continue
 		}
-		out = append(out, mountEntry{Path: unescape(fields[4]), Fstype: kind[0], Source: unescape(kind[1])})
+		out = append(out, Entry{Path: unescape(fields[4]), Fstype: kind[0], Source: unescape(kind[1])})
 	}
 	return out
 }
@@ -42,7 +39,7 @@ func parseFstab(text string) []fstabEntry {
 		if len(fields) < 3 || strings.HasPrefix(fields[0], "#") {
 			continue
 		}
-		entry := fstabEntry{mountEntry: mountEntry{Source: unescape(fields[0]), Path: unescape(fields[1]), Fstype: mountedFstype(fields[2])}}
+		entry := fstabEntry{Entry: Entry{Source: unescape(fields[0]), Path: unescape(fields[1]), Fstype: mountedFstype(fields[2])}}
 		if len(fields) > 3 {
 			entry.Options = strings.Split(fields[3], ",")
 		}

@@ -26,7 +26,7 @@ const (
 var listTrash = trash.List
 
 func firstWithoutTrash(sources []string) string {
-	roots := netmount.GvfsRoots(mountinfo())
+	roots := netmount.GvfsRoots(hostMounts())
 	for _, src := range sources {
 		if underAny(src, roots) {
 			return src

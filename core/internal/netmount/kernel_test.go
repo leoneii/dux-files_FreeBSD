@@ -89,7 +89,7 @@ func kernelService(t *testing.T, mountinfo *string, fstab string) *Service {
 	t.Helper()
 	svc := NewService(nil, t.TempDir())
 	svc.viewer = me
-	svc.readTables = func() (string, string) { return *mountinfo, fstab }
+	svc.readTables = func() ([]Entry, []fstabEntry) { return parseMountinfo(*mountinfo), parseFstab(fstab) }
 	svc.refreshKernel()
 	return svc
 }

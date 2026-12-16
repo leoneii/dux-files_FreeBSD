@@ -29,8 +29,7 @@ func HandleLocation(_ context.Context, w *ConnWriter, req Request) {
 		}
 		w.Respond(req.ID, map[string]any{"location": loc})
 	case "location.missing":
-		mountinfo, _ := os.ReadFile("/proc/self/mountinfo")
-		w.Respond(req.ID, map[string]any{"missing": missingFolders(wire.StringList(req.Params, "paths"), netmount.MountedNetworkPaths(string(mountinfo)))})
+		w.Respond(req.ID, map[string]any{"missing": missingFolders(wire.StringList(req.Params, "paths"), netmount.MountedNetworkPaths(netmount.HostMounts()))})
 	default:
 		w.RespondError(req.ID, "unknown location method: "+req.Method)
 	}
