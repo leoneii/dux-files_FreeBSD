@@ -62,6 +62,32 @@ make install-systemd
 systemctl --user enable --now dfiles
 ```
 
+### FreeBSD
+
+The daemon and the CLI cross-compile and build on FreeBSD. Use GNU make, the
+Makefiles rely on its conditionals:
+
+```bash
+pkg install go gmake
+gmake
+sudo gmake install
+```
+
+Nothing here has been run on FreeBSD yet, only built, and some of it is off by
+design:
+
+- Copies go through a named temporary file. There is no `O_TMPFILE`, no
+  `FICLONE`, and `copy_file_range` is not wrapped for FreeBSD, so the reflink
+  and in-kernel copy paths stay on Linux.
+- Retry as administrator is unavailable. The root helper bounds itself by
+  dropping Linux capability sets, which FreeBSD has no equivalent for, so it
+  refuses to run rather than hold full root for the whole operation.
+- The devices sidebar stays empty, there is no udisks2.
+- There is no user service manager, so `make install-systemd` has no
+  counterpart. dfiles starts on demand through its D-Bus activation file, or
+  from whatever the session uses for autostart.
+- The UI needs dux-qt-runtime built for FreeBSD. That has not been tried.
+
 ### NixOS / home-manager
 
 ```nix
