@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -582,7 +583,11 @@ func TestFinishedJobsReportMovedFolders(t *testing.T) {
 func TestCopyDropsSpecialModeBits(t *testing.T) {
 	root := t.TempDir()
 	src := testfs.Write(t, filepath.Join(root, "src", "tool"), "#!/bin/sh\n")
-	require.NoError(t, os.Chmod(src, 0o750|os.ModeSetuid|os.ModeSetgid|os.ModeSticky))
+	special := os.ModeSetuid | os.ModeSetgid | os.ModeSticky
+	if runtime.GOOS == "freebsd" {
+		special = os.ModeSetuid | os.ModeSetgid // only root may set the sticky bit on a regular file
+	}
+	require.NoError(t, os.Chmod(src, 0o750|special))
 	dest := filepath.Join(root, "dest")
 	require.NoError(t, os.Mkdir(dest, 0o755))
 
@@ -593,7 +598,7 @@ func TestCopyDropsSpecialModeBits(t *testing.T) {
 	info, err := os.Lstat(filepath.Join(dest, "tool"))
 	require.NoError(t, err)
 	require.Equal(t, os.FileMode(0o750), info.Mode().Perm())
-	require.Zero(t, info.Mode()&(os.ModeSetuid|os.ModeSetgid|os.ModeSticky))
+	require.Zero(t, info.Mode()&special)
 }
 
 func TestCopyFolderOfManyFilesKeepsEachOne(t *testing.T) {

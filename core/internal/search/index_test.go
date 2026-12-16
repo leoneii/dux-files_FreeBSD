@@ -57,9 +57,18 @@ func (f *fakeIndex) params(t *testing.T) map[string]any {
 	return f.searches[0]
 }
 
+// A unix socket path is capped at 104 bytes on freebsd, which t.TempDir() passes with a long test name.
+func shortRuntimeDir(t *testing.T) {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "dfs")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	t.Setenv("XDG_RUNTIME_DIR", dir)
+}
+
 func startFakeIndex(t *testing.T, fake *fakeIndex) {
 	t.Helper()
-	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	shortRuntimeDir(t)
 	srv := ipc.NewServer(ipc.Config{AppName: indexApp, APIVersion: 1}, fake.handle)
 	require.NoError(t, srv.Listen())
 	ctx, cancel := context.WithCancel(context.Background())
@@ -248,7 +257,7 @@ func TestIndexIsSkippedWhenTheSearchIsNotCovered(t *testing.T) {
 			if tt.info != nil {
 				startFakeIndex(t, fake)
 			} else {
-				t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+				shortRuntimeDir(t)
 			}
 			bus := newBus()
 			svc := indexedService(t, bus)
@@ -264,7 +273,7 @@ func TestIndexIsSkippedWhenTheSearchIsNotCovered(t *testing.T) {
 }
 
 func TestIndexLocationIsCachedBriefly(t *testing.T) {
-	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	shortRuntimeDir(t)
 	now := time.Now()
 	b := indexBackend{now: func() time.Time { return now }}
 	_, found := b.locate()
