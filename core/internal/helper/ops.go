@@ -33,7 +33,7 @@ func infoOf(name string, st *unix.Stat_t) Info {
 	return Info{
 		Name:    name,
 		Size:    st.Size,
-		Mode:    uint32(modeOf(st.Mode)),
+		Mode:    uint32(modeOf(uint32(st.Mode))),
 		MtimeNs: st.Mtim.Nano(),
 		UID:     st.Uid,
 		GID:     st.Gid,
@@ -186,15 +186,7 @@ func rename(from, to string, noReplace bool) error {
 	}
 	defer unix.Close(toParent)
 
-	var flags uint
-	if noReplace {
-		flags = unix.RENAME_NOREPLACE
-	}
-	err = unix.Renameat2(fromParent, fromName, toParent, toName, flags)
-	if noReplace && (errors.Is(err, unix.EINVAL) || errors.Is(err, unix.ENOSYS)) {
-		err = renameatIfAbsent(fromParent, fromName, toParent, toName)
-	}
-	if err != nil {
+	if err := renameAt(fromParent, fromName, toParent, toName, noReplace); err != nil {
 		return &os.LinkError{Op: "rename", Old: from, New: to, Err: err}
 	}
 	return nil
@@ -357,17 +349,6 @@ func chmod(path string, mode uint32, recursive bool) error {
 		}
 		return nil
 	}, nil)
-}
-
-// fchmodat has no AT_SYMLINK_NOFOLLOW on Linux, hence the O_PATH fd and /proc
-func chmodAt(dirfd int, name string, mode uint32) error {
-	fd, err := dhelper.OpenNoSymlinks(dirfd, name, unix.O_PATH, 0)
-	if err != nil {
-		return err
-	}
-	defer unix.Close(fd)
-
-	return unix.Chmod(dhelper.ProcPath(fd), mode)
 }
 
 func chown(path string, uid, gid int, recursive bool) error {

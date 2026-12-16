@@ -25,9 +25,16 @@ SHELL_DIR=quickshell
 ASSETS_DIR=assets
 DESKTOP_ID=dev.duxlabs.files
 
+# FreeBSD's ldconfig lists the hints file with -r; glibc's dumps the cache with -p.
+ifeq ($(shell uname -s),FreeBSD)
+LDCONFIG_LIST = ldconfig -r
+else
+LDCONFIG_LIST = /sbin/ldconfig -p
+endif
+
 # Embed dux-qt-runtime when none is installed, so a plain `make` always starts.
 # QTRUNTIME=0 or QTRUNTIME=1 forces either way.
-QTRUNTIME ?= $(or $(QTBASE),$(if $(shell /sbin/ldconfig -p 2>/dev/null | grep -E 'libdux-qt-(runtime|base)\.so\.0'),0,1))
+QTRUNTIME ?= $(or $(QTBASE),$(if $(shell $(LDCONFIG_LIST) 2>/dev/null | grep -E 'libdux-qt-(runtime|base)\.so\.0'),0,1))
 export QTRUNTIME
 
 .PHONY: all build dev run clean test fmt vet lint-qml test-qml flatpak-build flatpak-run flatpak-lint flatpak-modules update-common update-qtruntime i18n-extract i18n-local i18n-test i18n-push i18n-sync i18n-check install install-bin install-icon install-desktop install-metainfo install-polkit install-dbus install-portal install-systemd uninstall uninstall-bin uninstall-icon uninstall-desktop uninstall-metainfo uninstall-polkit uninstall-dbus uninstall-portal uninstall-systemd help

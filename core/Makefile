@@ -11,6 +11,14 @@ ZSHCOMP_DIR=$(PREFIX)/share/zsh/site-functions
 FISHCOMP_DIR=$(PREFIX)/share/fish/vendor_completions.d
 
 GO=go
+GOOS_TARGET := $(shell $(GO) env GOOS)
+
+# purego dlopens the quickshell runtime. On FreeBSD its fakecgo package only
+# links against libc when it is compiled as the cgo package, which CGO_ENABLED=0
+# leaves to this flag.
+ifeq ($(GOOS_TARGET),freebsd)
+PUREGO_FLAGS = -gcflags=github.com/ebitengine/purego/internal/fakecgo=-std
+endif
 
 BASE_VERSION=$(or $(shell git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//'),0.0.0)
 COMMIT_COUNT=$(shell git rev-list --count HEAD 2>/dev/null || echo "0")
@@ -68,12 +76,12 @@ sync-shell:
 build: sync-shell $(QTRUNTIME_DEP)
 	@echo "Building $(BINARY_NAME)..."
 	@mkdir -p $(BUILD_DIR)
-	CGO_ENABLED=0 $(GO) build -tags 'withshell $(QTRUNTIME_TAG)' $(BUILD_LDFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME) ./$(SOURCE_DIR)
+	CGO_ENABLED=0 $(GO) build -tags 'withshell $(QTRUNTIME_TAG)' $(PUREGO_FLAGS) $(BUILD_LDFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME) ./$(SOURCE_DIR)
 	@echo "Build complete: $(BUILD_DIR)/$(BINARY_NAME)"
 
 dev: $(QTRUNTIME_DEP)
 	@mkdir -p $(BUILD_DIR)
-	CGO_ENABLED=0 $(GO) build -tags '$(QTRUNTIME_TAG)' -o $(BUILD_DIR)/$(BINARY_NAME) ./$(SOURCE_DIR)
+	CGO_ENABLED=0 $(GO) build -tags '$(QTRUNTIME_TAG)' $(PUREGO_FLAGS) -o $(BUILD_DIR)/$(BINARY_NAME) ./$(SOURCE_DIR)
 
 completions: build
 	@mkdir -p $(COMPLETIONS_DIR)
@@ -101,17 +109,17 @@ clean:
 	@rm -rf $(BUILD_DIR) $(EMBED_DIR) $(QTRUNTIME_EMBED_DIR)
 
 test:
-	CGO_ENABLED=0 $(GO) test ./...
+	CGO_ENABLED=0 $(GO) test $(PUREGO_FLAGS) ./...
 
 cover:
-	CGO_ENABLED=0 $(GO) test -coverprofile=coverage.out ./...
+	CGO_ENABLED=0 $(GO) test $(PUREGO_FLAGS) -coverprofile=coverage.out ./...
 	$(GO) tool cover -func=coverage.out
 
 fmt:
 	$(GO) fmt ./...
 
 vet:
-	CGO_ENABLED=0 $(GO) vet ./...
+	CGO_ENABLED=0 $(GO) vet $(PUREGO_FLAGS) ./...
 
 deps:
 	$(GO) mod tidy

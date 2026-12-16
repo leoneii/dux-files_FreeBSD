@@ -63,7 +63,7 @@ func statfs(mountPoint string) Usage {
 
 	block := uint64(stat.Bsize)
 	total := stat.Blocks * block
-	free := stat.Bavail * block
+	free := uint64(stat.Bavail) * block
 	return Usage{
 		MountPoint: mountPoint,
 		Total:      total,
