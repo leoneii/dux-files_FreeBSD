@@ -15,7 +15,13 @@ DBUS_SERVICE=$(DESKTOP_ID).FileManager1.service
 PORTAL_SERVICE=org.freedesktop.impl.portal.desktop.dfiles.service
 PORTALS_DIR=$(DATA_DIR)/xdg-desktop-portal/portals
 PORTAL_FILE=dfiles.portal
+# polkit reads its actions from its own prefix, which is /usr on linux and
+# /usr/local on freebsd.
+ifeq ($(shell uname -s),FreeBSD)
+POLKIT_ACTIONS_DIR ?= $(DATA_DIR)/polkit-1/actions
+else
 POLKIT_ACTIONS_DIR ?= /usr/share/polkit-1/actions
+endif
 
 USER_HOME := $(if $(SUDO_USER),$(shell getent passwd $(SUDO_USER) | cut -d: -f6),$(HOME))
 USER_CONFIG_HOME := $(if $(SUDO_USER),$(USER_HOME)/.config,$(or $(XDG_CONFIG_HOME),$(USER_HOME)/.config))
@@ -128,21 +134,25 @@ i18n-check:
 install-bin:
 	@test -f $(BUILD_DIR)/$(BINARY_NAME) || { echo "$(BUILD_DIR)/$(BINARY_NAME) not found; run 'make' first"; exit 1; }
 	@echo "Installing $(BINARY_NAME) to $(DESTDIR)$(INSTALL_DIR)..."
-	@install -D -m 755 $(BUILD_DIR)/$(BINARY_NAME) $(DESTDIR)$(INSTALL_DIR)/$(BINARY_NAME)
+	@install -d -m 755 $(DESTDIR)$(INSTALL_DIR)
+	@install -m 755 $(BUILD_DIR)/$(BINARY_NAME) $(DESTDIR)$(INSTALL_DIR)/$(BINARY_NAME)
 
 install-icon:
 	@echo "Installing icon..."
-	@install -D -m 644 $(ASSETS_DIR)/$(ICON_NAME).svg $(DESTDIR)$(ICON_DIR)/$(ICON_NAME).svg
+	@install -d -m 755 $(DESTDIR)$(ICON_DIR)
+	@install -m 644 $(ASSETS_DIR)/$(ICON_NAME).svg $(DESTDIR)$(ICON_DIR)/$(ICON_NAME).svg
 	@test -n "$(DESTDIR)" || gtk-update-icon-cache -q $(DATA_DIR)/icons/hicolor 2>/dev/null || true
 
 install-desktop:
 	@echo "Installing desktop entry..."
-	@install -D -m 644 $(ASSETS_DIR)/$(DESKTOP_ID).desktop $(DESTDIR)$(APPLICATIONS_DIR)/$(DESKTOP_ID).desktop
+	@install -d -m 755 $(DESTDIR)$(APPLICATIONS_DIR)
+	@install -m 644 $(ASSETS_DIR)/$(DESKTOP_ID).desktop $(DESTDIR)$(APPLICATIONS_DIR)/$(DESKTOP_ID).desktop
 	@test -n "$(DESTDIR)" || update-desktop-database -q $(APPLICATIONS_DIR) 2>/dev/null || true
 
 install-metainfo:
 	@echo "Installing AppStream metainfo..."
-	@install -D -m 644 $(ASSETS_DIR)/$(DESKTOP_ID).metainfo.xml $(DESTDIR)$(METAINFO_DIR)/$(DESKTOP_ID).metainfo.xml
+	@install -d -m 755 $(DESTDIR)$(METAINFO_DIR)
+	@install -m 644 $(ASSETS_DIR)/$(DESKTOP_ID).metainfo.xml $(DESTDIR)$(METAINFO_DIR)/$(DESKTOP_ID).metainfo.xml
 
 install-polkit:
 	@echo "Installing polkit policy to $(DESTDIR)$(POLKIT_ACTIONS_DIR)..."
@@ -158,7 +168,8 @@ install-dbus:
 
 install-portal:
 	@echo "Installing the portal file chooser backend (not preferred until 'dfiles portal install')..."
-	@install -D -m 644 $(ASSETS_DIR)/portal/$(PORTAL_FILE) $(DESTDIR)$(PORTALS_DIR)/$(PORTAL_FILE)
+	@install -d -m 755 $(DESTDIR)$(PORTALS_DIR)
+	@install -m 644 $(ASSETS_DIR)/portal/$(PORTAL_FILE) $(DESTDIR)$(PORTALS_DIR)/$(PORTAL_FILE)
 	@install -d -m 755 $(DESTDIR)$(DBUS_SERVICES_DIR)
 	@sed 's|/usr/bin/dfiles|$(INSTALL_DIR)/$(BINARY_NAME)|g' $(ASSETS_DIR)/dbus/$(PORTAL_SERVICE) > $(DESTDIR)$(DBUS_SERVICES_DIR)/$(PORTAL_SERVICE)
 	@chmod 644 $(DESTDIR)$(DBUS_SERVICES_DIR)/$(PORTAL_SERVICE)

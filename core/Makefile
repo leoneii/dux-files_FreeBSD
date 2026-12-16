@@ -92,12 +92,14 @@ completions: build
 	@echo "Completions written to $(COMPLETIONS_DIR)"
 
 install: install-completions
-	@install -D -m 755 $(BUILD_DIR)/$(BINARY_NAME) $(DESTDIR)$(INSTALL_DIR)/$(BINARY_NAME)
+	@install -d -m 755 $(DESTDIR)$(INSTALL_DIR)
+	@install -m 755 $(BUILD_DIR)/$(BINARY_NAME) $(DESTDIR)$(INSTALL_DIR)/$(BINARY_NAME)
 
 install-completions:
-	@install -D -m 644 $(COMPLETIONS_DIR)/$(BINARY_NAME) $(DESTDIR)$(BASHCOMP_DIR)/$(BINARY_NAME)
-	@install -D -m 644 $(COMPLETIONS_DIR)/_$(BINARY_NAME) $(DESTDIR)$(ZSHCOMP_DIR)/_$(BINARY_NAME)
-	@install -D -m 644 $(COMPLETIONS_DIR)/$(BINARY_NAME).fish $(DESTDIR)$(FISHCOMP_DIR)/$(BINARY_NAME).fish
+	@install -d -m 755 $(DESTDIR)$(BASHCOMP_DIR) $(DESTDIR)$(ZSHCOMP_DIR) $(DESTDIR)$(FISHCOMP_DIR)
+	@install -m 644 $(COMPLETIONS_DIR)/$(BINARY_NAME) $(DESTDIR)$(BASHCOMP_DIR)/$(BINARY_NAME)
+	@install -m 644 $(COMPLETIONS_DIR)/_$(BINARY_NAME) $(DESTDIR)$(ZSHCOMP_DIR)/_$(BINARY_NAME)
+	@install -m 644 $(COMPLETIONS_DIR)/$(BINARY_NAME).fish $(DESTDIR)$(FISHCOMP_DIR)/$(BINARY_NAME).fish
 
 uninstall:
 	@rm -f $(DESTDIR)$(INSTALL_DIR)/$(BINARY_NAME)
