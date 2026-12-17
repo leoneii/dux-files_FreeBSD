@@ -64,8 +64,8 @@ systemctl --user enable --now dfiles
 
 ### FreeBSD
 
-The daemon and the CLI cross-compile and build on FreeBSD. Use GNU make, the
-Makefiles rely on its conditionals:
+The daemon, the CLI and the UI run on FreeBSD. Use GNU make, the Makefiles rely
+on its conditionals:
 
 ```bash
 pkg install go gmake
@@ -73,8 +73,35 @@ gmake
 sudo gmake install
 ```
 
-Nothing here has been run on FreeBSD yet, only built, and some of it is off by
-design:
+The UI needs `libdux-qt-runtime.so.0` built for FreeBSD. Without one the daemon
+and the CLI still work and `dfiles qs` exits. Build the `dux-qt-runtime`
+submodule with the Wayland features the UI uses and nothing else:
+
+```bash
+pkg install cmake ninja pkgconf qt6-base qt6-declarative qt6-wayland \
+  qt6-shadertools qt6-svg spirv-tools cli11 libdrm libxkbcommon wayland \
+  wayland-protocols vulkan-headers mesa-libs kf6-extra-cmake-modules
+cd dux-qt-runtime
+cmake -GNinja -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_INSTALL_LIBDIR=lib \
+  -DCMAKE_MODULE_PATH=/usr/local/share/ECM/find-modules \
+  -DCRASH_HANDLER=OFF -DX11=OFF -DI3=OFF -DHYPRLAND=OFF -DSCREENCOPY=OFF \
+  -DWAYLAND_WLR_LAYERSHELL=OFF -DWAYLAND_SESSION_LOCK=OFF \
+  -DSERVICE_STATUS_NOTIFIER=OFF -DSERVICE_PIPEWIRE=OFF -DSERVICE_MPRIS=OFF \
+  -DSERVICE_PAM=OFF -DSERVICE_POLKIT=OFF -DSERVICE_GREETD=OFF \
+  -DSERVICE_UPOWER=OFF -DSERVICE_NOTIFICATIONS=OFF -DBLUETOOTH=OFF -DNETWORK=OFF
+cmake --build build
+sudo cmake --install build
+sudo service ldconfig restart
+```
+
+`find_package(WaylandScanner)` comes from extra-cmake-modules and is not on
+cmake's module path, hence `CMAKE_MODULE_PATH`. The crash handler needs cpptrace
+and reads `/proc/self/exe`, so leave it off. The last step is what lets the
+loader find the library, and what the root Makefile probes to decide whether to
+embed a runtime.
+
+Some of the rest is off by design:
 
 - Copies go through a named temporary file. There is no `O_TMPFILE`, no
   `FICLONE`, and `copy_file_range` is not wrapped for FreeBSD, so the reflink
@@ -86,7 +113,6 @@ design:
 - There is no user service manager, so `make install-systemd` has no
   counterpart. dfiles starts on demand through its D-Bus activation file, or
   from whatever the session uses for autostart.
-- The UI needs dux-qt-runtime built for FreeBSD. That has not been tried.
 
 ### NixOS / home-manager
 
