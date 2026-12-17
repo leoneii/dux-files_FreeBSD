@@ -101,6 +101,11 @@ and reads `/proc/self/exe`, so leave it off. The last step is what lets the
 loader find the library, and what the root Makefile probes to decide whether to
 embed a runtime.
 
+This branch pins two forks: `core/go.mod` replaces dux-go with a build that
+compiles on FreeBSD, and the `dux-qt-runtime` submodule points at a fork
+carrying two portability fixes. Both pins go away once those changes land
+upstream.
+
 Some of the rest is off by design:
 
 - Copies go through a named temporary file. There is no `O_TMPFILE`, no

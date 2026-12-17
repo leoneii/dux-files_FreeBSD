@@ -57,3 +57,7 @@ require (
 	golang.org/x/text v0.43.0 // indirect
 	gopkg.in/warnings.v0 v0.1.2 // indirect
 )
+
+// The freebsd port needs a dux-go that compiles there. Drop this once the
+// elevate change is upstream.
+replace github.com/duxlabs-dev/dux-go => github.com/leoneii/dux-go_FreeBSD v0.0.0-20261216090726-0788ae32d37c
